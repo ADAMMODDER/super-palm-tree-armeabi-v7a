@@ -1,11 +1,11 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled;
 
-uniform vec4 base_color : hint_color = vec4(0.9, 0.6, 0.2, 1.0);
-uniform vec4 shadow_color : hint_color = vec4(0.3, 0.15, 0.05, 1.0);
-uniform vec4 light_color : hint_color = vec4(1.0, 0.95, 0.75, 1.0);
+// Texture from assets/graphics, dithered with a Bayer 8x8 matrix
+uniform sampler2D tex : hint_albedo;
 uniform float pixel_size = 3.0;
 uniform float dither_amount = 0.45;
+uniform float shadow_level = 0.6;
 
 // Bayer 8x8 ordered-dither threshold, value in [0, 1)
 float bayer2(vec2 a) {
@@ -22,7 +22,7 @@ float bayer8(vec2 a) {
 }
 
 void fragment() {
-    // Fake directional light from the normal, then quantize to 3 tones
+    // Fake directional light from the normal
     vec3 n = normalize(NORMAL);
     vec3 l = normalize(vec3(0.4, 0.8, 0.5));
     float light = dot(n, l) * 0.5 + 0.5;
@@ -30,12 +30,8 @@ void fragment() {
     // Chunky pixels, dithered with the Bayer matrix
     float threshold = bayer8(floor(FRAGCOORD.xy / pixel_size));
     float v = light + (threshold - 0.5) * dither_amount;
+    float lit = v > 0.5 ? 1.0 : shadow_level;
 
-    vec3 col = shadow_color.rgb;
-    if (v > 0.66) {
-        col = light_color.rgb;
-    } else if (v > 0.33) {
-        col = base_color.rgb;
-    }
-    ALBEDO = col;
+    vec3 color = texture(tex, UV).rgb;
+    ALBEDO = color * lit;
 }

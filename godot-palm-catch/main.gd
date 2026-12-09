@@ -2,6 +2,7 @@ extends Spatial
 
 # Palm Catch 3D - Godot 3.5
 # Controls: Left / Right arrows move the basket, Enter restarts after game over.
+# Textures are in assets/graphics, sounds in assets/sounds.
 
 const PLAY_HALF_W := 6.0
 const BASKET_Y := 0.7
@@ -20,6 +21,10 @@ var basket_mat: ShaderMaterial
 var sand_mat: ShaderMaterial
 var coconut_mesh: SphereMesh
 var splash_mesh: SphereMesh
+
+var sfx_catch: AudioStreamPlayer
+var sfx_miss: AudioStreamPlayer
+var sfx_over: AudioStreamPlayer
 
 var camera: Camera
 var cam_base := Vector3(0, 5.5, 16)
@@ -47,6 +52,7 @@ func _ready() -> void:
 	randomize()
 	dither_shader = load("res://dither.shader")
 	_build_materials()
+	_build_sounds()
 	_build_environment()
 	_build_camera()
 	_build_sand()
@@ -75,12 +81,10 @@ func _process(delta: float) -> void:
 
 # ---------- building the scene in code ----------
 
-func _make_mat(base: Color, shadow: Color, light: Color) -> ShaderMaterial:
+func _make_mat(texture_path: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = dither_shader
-	m.set_shader_param("base_color", base)
-	m.set_shader_param("shadow_color", shadow)
-	m.set_shader_param("light_color", light)
+	m.set_shader_param("tex", load(texture_path))
 	return m
 
 
@@ -92,11 +96,11 @@ func _mesh(m: Mesh, mat: Material) -> MeshInstance:
 
 
 func _build_materials() -> void:
-	coconut_mat = _make_mat(Color("#6d4c41"), Color("#3e2723"), Color("#a1887f"))
-	wood_mat = _make_mat(Color("#8d5a2b"), Color("#4e2e14"), Color("#c08a4f"))
-	leaf_mat = _make_mat(Color("#2e7d32"), Color("#1b4d1f"), Color("#66bb6a"))
-	basket_mat = _make_mat(Color("#a9743f"), Color("#5d3a1a"), Color("#d9a466"))
-	sand_mat = _make_mat(Color("#e0c27a"), Color("#b8924b"), Color("#f5e3a8"))
+	coconut_mat = _make_mat("res://assets/graphics/coconut.png")
+	wood_mat = _make_mat("res://assets/graphics/bark.png")
+	leaf_mat = _make_mat("res://assets/graphics/leaf.png")
+	basket_mat = _make_mat("res://assets/graphics/basket.png")
+	sand_mat = _make_mat("res://assets/graphics/sand.png")
 
 	coconut_mesh = SphereMesh.new()
 	coconut_mesh.radius = COCONUT_R
@@ -105,6 +109,19 @@ func _build_materials() -> void:
 	splash_mesh = SphereMesh.new()
 	splash_mesh.radius = 0.08
 	splash_mesh.height = 0.16
+
+
+func _build_sounds() -> void:
+	sfx_catch = _make_sfx("res://assets/sounds/catch.wav")
+	sfx_miss = _make_sfx("res://assets/sounds/miss.wav")
+	sfx_over = _make_sfx("res://assets/sounds/gameover.wav")
+
+
+func _make_sfx(path: String) -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	p.stream = load(path)
+	add_child(p)
+	return p
 
 
 func _build_environment() -> void:
@@ -231,6 +248,7 @@ func _move_coconuts(delta: float) -> void:
 		var in_basket_band := pos.y <= BASKET_Y + 0.5 and pos.y >= BASKET_Y - 0.1
 		if in_basket_band and abs(pos.x - basket_x) <= 1.1:
 			_burst(pos)
+			sfx_catch.play()
 			node.queue_free()
 			coconuts.remove(i)
 			score += 1
@@ -239,12 +257,14 @@ func _move_coconuts(delta: float) -> void:
 			fall_speed = START_SPEED + (score / 5) * 0.6
 		elif pos.y <= SAND_Y + COCONUT_R:
 			_shake(0.5)
+			sfx_miss.play()
 			node.queue_free()
 			coconuts.remove(i)
 			lives -= 1
 			if lives <= 0:
 				lives = 0
 				game_over = true
+				sfx_over.play()
 				break
 		i -= 1
 

@@ -17,8 +17,11 @@ Atrapa los cocos con la canasta. Pierdes una vida por cada coco que cae a la are
 
 ## Qué hay en el juego
 
-- **Dither Bayer 8x8** en todos los objetos 3D, en `dither.shader`. Cuantiza la luz en tres tonos y usa una matriz de Bayer 8x8 para el patrón de puntos.
-- **Modelos 3D procedurales** construidos en código (`main.gd`): palmera con tronco segmentado, frondas, cocos y canasta. No hay archivos `.glb` externos.
+- **Gráficos** en `assets/graphics/` (PNG): arena, corteza, hoja, tejido de canasta y coco.
+- **Sonidos** en `assets/sounds/` (WAV): atrapar, fallar y fin de juego.
+- **Dither Bayer 8x8** sobre las texturas, en `dither.shader`.
+- **Formas 3D** construidas en código (`main.gd`): palmera, cocos y canasta. Usan las texturas de `assets/graphics`.
+- Para regenerar gráficos y sonidos, ejecuta `python tools/generate_assets.py` (requiere `pip install pillow numpy`). También puedes reemplazar cualquier archivo por el tuyo con el mismo nombre.
 - **Animaciones**: la copa de la palmera se mueve, los cocos giran, la canasta rebota y se aplasta al atrapar, hay partículas al atrapar un coco y la cámara tiembla al perder una vida.
 
 ## Notas para Windows 7
